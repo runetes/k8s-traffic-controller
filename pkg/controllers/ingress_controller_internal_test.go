@@ -6,7 +6,7 @@ import (
 
 	"github.com/runetes/k8s-traffic-controller/pkg/trafficweight"
 
-	logruslogr "github.com/adevinta/go-log-toolkit"
+	logruslogr "github.com/runetes/go-log-toolkit"
 
 	ingressv1beta1 "github.com/runetes/k8s-traffic-controller/pkg/apis/ingress.runetes.dev/v1beta1"
 	"github.com/sirupsen/logrus"

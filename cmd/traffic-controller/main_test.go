@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	k8s "github.com/adevinta/go-k8s-toolkit"
-	"github.com/adevinta/go-testutils-toolkit"
+	k8s "github.com/runetes/go-k8s-toolkit"
+	"github.com/runetes/go-testutils-toolkit"
 	ingressv1beta1 "github.com/runetes/k8s-traffic-controller/pkg/apis/ingress.runetes.dev/v1beta1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

@@ -10,8 +10,8 @@ import (
 
 	v1 "k8s.io/api/core/v1"
 
-	"github.com/adevinta/go-log-toolkit"
 	"github.com/go-logr/logr"
+	"github.com/runetes/go-log-toolkit"
 	ingressv1beta1 "github.com/runetes/k8s-traffic-controller/pkg/apis/ingress.runetes.dev/v1beta1"
 	"github.com/runetes/k8s-traffic-controller/pkg/trafficweight"
 	netv1 "k8s.io/api/networking/v1"

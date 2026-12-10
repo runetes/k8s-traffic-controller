@@ -14,7 +14,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 
-	k8s "github.com/adevinta/go-k8s-toolkit"
+	k8s "github.com/runetes/go-k8s-toolkit"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
@@ -22,9 +22,9 @@ import (
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 
-	logruslogr "github.com/adevinta/go-log-toolkit"
+	logruslogr "github.com/runetes/go-log-toolkit"
 
-	"github.com/adevinta/go-testutils-toolkit"
+	"github.com/runetes/go-testutils-toolkit"
 	"github.com/runetes/k8s-traffic-controller/pkg/trafficweight"
 )
 
