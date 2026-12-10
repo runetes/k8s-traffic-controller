@@ -111,3 +111,8 @@ To run integration tests, ensure you have the `RUN_INTEGRATION_TESTS=true` envir
 
 Run make test
 
+
+## Documentation
+
+<https://k8s-traffic-controller.runetes.dev/>, built from [`site/`](site/) and published by
+[`.github/workflows/pages.yml`](.github/workflows/pages.yml) on a push to `main`.

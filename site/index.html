@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>k8s-traffic-controller: weighted DNS across clusters</title>
+  <meta name="description" content="A Kubernetes controller that turns Ingress objects into weighted external-dns records, so you can split and move traffic between clusters.">
+  <meta name="theme-color" content="#1f9f74">
+  <link rel="canonical" href="https://k8s-traffic-controller.runetes.dev/">
+  <link rel="icon" href="https://runetes.dev/assets/rune.svg" type="image/svg+xml">
+  <link rel="preload" href="https://runetes.dev/assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="https://runetes.dev/assets/fonts.css">
+  <link rel="stylesheet" href="https://runetes.dev/assets/style.css">
+  <link rel="stylesheet" href="https://runetes.dev/assets/docs.css">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="k8s-traffic-controller: weighted DNS across clusters">
+  <meta property="og:description" content="Weighted external-dns records from Ingress objects, to move traffic between clusters.">
+  <meta property="og:url" content="https://k8s-traffic-controller.runetes.dev/">
+  <meta property="og:image" content="https://runetes.dev/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="https://runetes.dev/" aria-label="Runetes home">
+        <img src="https://runetes.dev/assets/rune.svg" alt="" width="24" height="24">
+        Runetes
+      </a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="https://runetes.dev/#writing">Writing</a>
+        <a href="https://runetes.dev/#open-source">Open source</a>
+      </nav>
+      <a class="button small" href="https://github.com/runetes/k8s-traffic-controller">GitHub</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="docs-hero">
+      <div class="wrap">
+        <div>
+          <h1>k8s-traffic-controller</h1>
+          <p class="lede">A Kubernetes controller for teams running the same applications in several clusters. It writes a weighted DNS record for each Ingress, so one number per cluster decides where traffic goes.</p>
+          <div class="actions">
+            <a class="button primary" href="#start">Get started</a>
+            <a class="button" href="https://github.com/runetes/k8s-traffic-controller">View the source</a>
+          </div>
+          <p class="origin">A community fork of <a href="https://github.com/adevinta/k8s-traffic-controller">adevinta/k8s-traffic-controller</a>, maintained by Runetes. MIT license.</p>
+        </div>
+        <figure class="terminal">
+          <figcaption>what a cluster named blue publishes</figcaption>
+<pre><span class="note"># weight of cluster "blue": 20</span>
+<span class="note"># DNSEndpoint written for an Ingress</span>
+endpoints:
+- dnsName: shop.example.com
+  recordType: CNAME
+  setIdentifier: blue
+  targets:
+  - blue-lb.example.net
+  providerSpecific:
+  - name: aws/weight
+    value: "20"</pre>
+        </figure>
+      </div>
+    </section>
+
+    <div class="wrap docs">
+      <nav class="toc" aria-label="On this page">
+        <h2>On this page</h2>
+        <ol>
+          <li><a href="#why">Why it exists</a></li>
+          <li><a href="#how">How it works</a></li>
+          <li><a href="#start">Get started</a></li>
+          <li><a href="#configure">Configure</a></li>
+          <li><a href="#weights">Move traffic</a></li>
+          <li><a href="#operate">Operate</a></li>
+          <li><a href="#limits">Limits</a></li>
+          <li><a href="#develop">Develop</a></li>
+        </ol>
+      </nav>
+
+      <article class="doc">
+        <section id="why">
+          <h2>Why it exists</h2>
+          <p>You run an application in two or more clusters behind one host name. You want to send 5% of users to a new cluster, drain a cluster before an upgrade, or stop routing to a cluster where the application has no ready pods, without editing DNS records by hand.</p>
+          <p>The controller derives those records from the Ingresses you already have and leaves publishing them to <a href="https://kubernetes-sigs.github.io/external-dns/latest/docs/sources/crd/">external-dns</a>. Each cluster runs its own copy and only writes its own records.</p>
+        </section>
+
+        <section id="how">
+          <h2>How it works</h2>
+          <ol class="steps">
+            <li><strong>It reads the cluster weight.</strong> From a DynamoDB row named after the cluster, or from <code>--initial-weight</code> with the default <code>fake</code> backend.</li>
+            <li><strong>It writes one <code>DNSEndpoint</code> per Ingress</strong>, with the same name and namespace. Each rule host ending with <code>--binding-domain</code> gets a <code>CNAME</code> to the Ingress load balancer host name, with the cluster name as set identifier and an <code>aws/weight</code> property.</li>
+            <li><strong>It sets the weight to 0</strong> when any Service referenced by the Ingress rules has no ready endpoints.</li>
+            <li><strong>external-dns publishes the records.</strong> Route 53 then splits answers between clusters in proportion to the weights.</li>
+            <li><strong>It follows changes.</strong> Ingress, Endpoints, <code>DNSEndpoint</code> and <code>ClusterIngressServiceDNSWeight</code> changes trigger an update. The cluster weight is read every 20 seconds.</li>
+          </ol>
+          <p>Deleting an Ingress deletes its <code>DNSEndpoint</code>.</p>
+        </section>
+
+        <section id="start">
+          <h2>Get started</h2>
+          <p>In each cluster you need:</p>
+          <ul>
+            <li>external-dns with the <code>DNSEndpoint</code> CRD installed, running with <code>--source=crd</code> against Route 53, with a <code>--txt-owner-id</code> of its own.</li>
+            <li>Ingresses (<code>networking.k8s.io/v1</code>) whose load balancer status has a host name.</li>
+            <li>Helm, Docker and a registry the cluster can pull from.</li>
+          </ul>
+          <p>No image or chart repository is published for this fork. Build from a clone. The Dockerfile produces a <code>linux/amd64</code> binary.</p>
+<pre><code><span class="prompt">$ </span>git clone https://github.com/runetes/k8s-traffic-controller
+<span class="prompt">$ </span>cd k8s-traffic-controller
+<span class="prompt">$ </span>docker build --platform linux/amd64 \
+    -t registry.example.com/k8s-traffic-controller:v1 .
+<span class="prompt">$ </span>docker push registry.example.com/k8s-traffic-controller:v1
+<span class="prompt">$ </span>helm upgrade --install traffic-controller \
+    ./helm-chart/traffic-controller \
+    --namespace traffic-controller --create-namespace \
+    --set image.fullyQualifiedURL=registry.example.com/k8s-traffic-controller:v1 \
+    --set options.clusterName=blue \
+    --set options.bindingDomain=example.com \
+    --set options.awsRegion=eu-west-1 \
+    --set options.awsHealthCheckID=</code></pre>
+          <div class="aside"><p>The chart's default values are placeholders. Set every value in this command, including the empty health check ID.</p></div>
+          <p>Check that records are written:</p>
+<pre><code><span class="prompt">$ </span>kubectl -n traffic-controller rollout status \
+    deployment/traffic-controller-controller-manager
+<span class="prompt">$ </span>kubectl get dnsendpoints --all-namespaces -o yaml</code></pre>
+          <h3>Use the DynamoDB backend</h3>
+          <p>With <code>fake</code>, changing a weight means redeploying. With <code>dynamoDB</code>, you change a row. Create the table from the CloudFormation template in the repository, once:</p>
+<pre><code><span class="prompt">$ </span>aws cloudformation deploy \
+    --template-file cfn/k8s-traffic-controller/templates/dynamodb.yaml \
+    --stack-name k8s-traffic-controller-table \
+    --capabilities CAPABILITY_IAM</code></pre>
+          <p>Give the pod AWS credentials allowing <code>dynamodb:GetItem</code> and <code>dynamodb:UpdateItem</code> on the table, then add <code>--set options.backendType=dynamoDB</code> to the Helm command. The value is case-sensitive. The chart's <code>iam.role</code> value adds an <code>iam.amazonaws.com/role</code> pod annotation; it has no value for service account annotations.</p>
+          <p>At startup the controller creates the cluster's row from <code>--initial-weight</code> if it does not exist. An existing row wins over the flag.</p>
+        </section>
+
+        <section id="configure">
+          <h2>Configure</h2>
+          <h3>Flags and chart values</h3>
+          <div class="table">
+            <table>
+              <thead><tr><th scope="col">Flag and default</th><th scope="col">Chart value and default</th><th scope="col">What it does</th></tr></thead>
+              <tbody>
+                <tr><td><code>--cluster-name</code> empty</td><td><code>options.clusterName</code> <code>prod0X</code></td><td>Set identifier of the records and key of the DynamoDB row.</td></tr>
+                <tr><td><code>--binding-domain</code> empty</td><td><code>options.bindingDomain</code> <code>fake.me.io</code></td><td>Only hosts ending with this string get records. Empty matches every host.</td></tr>
+                <tr><td><code>--backend-type</code> <code>fake</code></td><td><code>options.backendType</code> <code>fake</code></td><td><code>fake</code> or <code>dynamoDB</code>.</td></tr>
+                <tr><td><code>--initial-weight</code> <code>0</code></td><td><code>options.initialWeight</code> <code>100</code></td><td>Cluster weight, or the first value of the row.</td></tr>
+                <tr><td><code>--table-name</code> <code>traffic-controller</code></td><td><code>options.tableName</code> <code>k8s-traffic-controller</code></td><td>DynamoDB table.</td></tr>
+                <tr><td><code>--aws-region</code> <code>eu-west-1</code></td><td><code>options.awsRegion</code> <code>eu-fake-1</code></td><td>Region of the table.</td></tr>
+                <tr><td><code>--aws-health-check-id</code> empty</td><td><code>options.awsHealthCheckID</code> placeholder</td><td>Route 53 health check attached to the Ingress records.</td></tr>
+                <tr><td><code>--annotation-filter</code> empty</td><td><code>options.annotationFilter</code> empty</td><td>As <code>key=value</code>: only handle Ingresses carrying that annotation. Any other form matches all.</td></tr>
+                <tr><td><code>--annotation-prefix</code> <code>dns.runetes.dev</code></td><td><code>options.annotationPrefix</code> same</td><td>Prefix of the <code>traffic-weight</code> annotation.</td></tr>
+                <tr><td><code>--metrics-addr</code> <code>:8080</code></td><td>fixed <code>0.0.0.0:8080</code></td><td>Prometheus endpoint.</td></tr>
+                <tr><td><code>--enable-leader-election</code> <code>false</code></td><td>always on</td><td>One active controller. The chart runs one replica.</td></tr>
+                <tr><td><code>--as</code> empty</td><td>not exposed</td><td>User to impersonate against the API server.</td></tr>
+                <tr><td><code>--dev-mode</code> <code>false</code></td><td>not exposed</td><td>Writes <code>devmode</code> in place of load balancer host names.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>The chart also takes <code>resources</code> (default limits <code>100m</code> CPU, <code>30Mi</code> memory) and <code>priorityClassName</code>. It creates a metrics Service, and a ServiceMonitor if the cluster has that CRD.</p>
+          <h3>Per Ingress weight</h3>
+          <p>Annotate an Ingress to give it a share of the cluster weight, from 0 to 100:</p>
+<pre><code>apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: shop
+  namespace: shop
+  annotations:
+    dns.runetes.dev/traffic-weight: "25"
+spec:
+  ingressClassName: nginx
+  rules:
+  - host: shop.example.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: shop
+            port:
+              number: 80</code></pre>
+          <h3>Extra targets: ClusterIngressServiceDNSWeight</h3>
+          <p>This cluster-scoped resource adds a second record to matching Ingresses, pointing at a <code>LoadBalancer</code> Service, such as another gateway you are migrating to.</p>
+<pre><code>apiVersion: ingress.runetes.dev/v1beta1
+kind: ClusterIngressServiceDNSWeight
+metadata:
+  name: shared-gateway
+spec:
+  identifier: gateway
+  weight: 50
+  serviceSelector:
+    namespace: gateway
+    matchLabels:
+      app: gateway
+  ingressSelector:
+    classes:
+    - nginx
+    namespaces:
+    - shop</code></pre>
+          <div class="table">
+            <table>
+              <thead><tr><th scope="col">Field under <code>spec</code></th><th scope="col">What it does</th></tr></thead>
+              <tbody>
+                <tr><td><code>identifier</code></td><td>Set identifier of the extra record.</td></tr>
+                <tr><td><code>weight</code></td><td>0 to 100, a percentage of the Ingress record's weight.</td></tr>
+                <tr><td><code>serviceSelector</code></td><td><code>namespace</code> and <code>matchLabels</code>. Exactly one matching Service must have a load balancer.</td></tr>
+                <tr><td><code>ingressSelector.classes</code></td><td>Required. Matched against <code>ingressClassName</code> or the <code>kubernetes.io/ingress.class</code> annotation.</td></tr>
+                <tr><td><code>ingressSelector.namespaces</code></td><td>Optional. Empty means all namespaces.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="weights">
+          <h2>Move traffic</h2>
+          <p>Route 53 gives each record the share <em>weight / sum of weights</em> for that name. With cluster <code>blue</code> at 90 and <code>green</code> at 10, an unannotated Ingress gets 90% and 10% of DNS answers.</p>
+          <p>With the DynamoDB backend, change a cluster's weight like this:</p>
+<pre><code><span class="prompt">$ </span>aws dynamodb update-item \
+    --table-name k8s-traffic-controller \
+    --key '{"ClusterName":{"S":"blue"}}' \
+    --update-expression "SET DesiredWeight = :d" \
+    --expression-attribute-values '{":d":{"N":"80"}}'</code></pre>
+          <p>The controller in <code>blue</code> picks it up within 20 seconds, rewrites its records and sets <code>CurrentWeight</code> in the row. Clients follow when their cached DNS answers expire.</p>
+          <p>How the numbers combine, with the cluster at 80, the Ingress above and the resource above:</p>
+          <div class="table">
+            <table>
+              <thead><tr><th scope="col">Record</th><th scope="col">Calculation</th><th scope="col">Weight</th></tr></thead>
+              <tbody>
+                <tr><td><code>blue</code> (the Ingress)</td><td>80% of 25, rounded up</td><td>20</td></tr>
+                <tr><td><code>gateway</code> (the extra target)</td><td>50% of 20, rounded down</td><td>10</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="aside"><p><strong>0 does not always mean no traffic.</strong> If every record of a name has weight 0, <a href="https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resource-record-sets-values-weighted.html">Route 53 answers with all of them equally</a>. Weight 0 drains a cluster only while another record for the name has a weight above 0.</p></div>
+        </section>
+
+        <section id="operate">
+          <h2>Operate</h2>
+          <p>Logs: <code>kubectl -n traffic-controller logs deployment/traffic-controller-controller-manager</code>.</p>
+          <h3>Metrics</h3>
+          <div class="table">
+            <table>
+              <thead><tr><th scope="col">Metric</th><th scope="col">Meaning</th></tr></thead>
+              <tbody>
+                <tr><td><code>cluster_traffic_controller_ingress_weight_desired</code></td><td>Weight read from the backend.</td></tr>
+                <tr><td><code>cluster_traffic_controller_ingress_weight_current</code></td><td>Weight the controller has acted on.</td></tr>
+                <tr><td><code>controller_runtime_reconcile_errors_total</code></td><td>Failed Ingress updates (standard controller-runtime metric).</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Both gauges are refreshed only when an Ingress is reconciled, and neither tells you that DNS has changed. Alert on reconcile errors too.</p>
+          <h3>Failure modes</h3>
+          <div class="table">
+            <table>
+              <thead><tr><th scope="col">What you see</th><th scope="col">Cause</th></tr></thead>
+              <tbody>
+                <tr><td>The pod exits at startup</td><td>Unknown backend name, the DynamoDB row cannot be read, or a required CRD is missing.</td></tr>
+                <tr><td>The pod restarts on a weight change</td><td>A DynamoDB write failed for a reason other than a cancelled transaction.</td></tr>
+                <tr><td>No <code>DNSEndpoint</code></td><td>The annotation filter excludes the Ingress.</td></tr>
+                <tr><td><code>DNSEndpoint</code> with no endpoints or no targets</td><td>No host ends with the binding domain, or the load balancer status has no host name.</td></tr>
+                <tr><td>Weight 0</td><td>A backend Service has no ready endpoints.</td></tr>
+                <tr><td>An Ingress is not updated</td><td>Its <code>traffic-weight</code> annotation is not a number or is negative, or a matching <code>ClusterIngressServiceDNSWeight</code> finds no Service, or several with a load balancer.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="limits">
+          <h2>Limits</h2>
+          <ul>
+            <li><strong>Route 53 only.</strong> Weights and health checks are written as <code>aws/</code> properties.</li>
+            <li><strong>Host names only.</strong> Load balancers that report an IP address produce no target.</li>
+            <li><strong>Ingress only.</strong> Gateway API resources are not watched.</li>
+            <li><strong>Rule backends must be Services.</strong> A <code>resource</code> backend makes the controller panic.</li>
+            <li><strong><code>ingressSelector.matchLabels</code> and <code>matchExpressions</code> do not restrict anything.</strong> Select with <code>classes</code> and <code>namespaces</code>. <code>serviceSelector.matchExpressions</code> is ignored too.</li>
+            <li><strong>A matching Service without a load balancer</strong> skips the remaining <code>ClusterIngressServiceDNSWeight</code> objects for that Ingress.</li>
+            <li><strong>No gradual rollout.</strong> A new weight applies at once.</li>
+            <li><strong>The binding domain is a plain suffix.</strong> <code>example.com</code> also matches <code>badexample.com</code>.</li>
+            <li><strong>It overwrites any <code>DNSEndpoint</code></strong> that has the same name as a handled Ingress.</li>
+          </ul>
+        </section>
+
+        <section id="develop">
+          <h2>Develop and contribute</h2>
+<pre><code><span class="prompt">$ </span>go test ./...</code></pre>
+          <p>Set <code>RUN_INTEGRATION_TESTS=true</code> to include the integration tests, as CI does.</p>
+          <p>To run against your current kubeconfig context, with both CRDs installed:</p>
+<pre><code><span class="prompt">$ </span>go run ./cmd/traffic-controller --dev-mode \
+    --cluster-name=dev --binding-domain=example.com \
+    --initial-weight=100</code></pre>
+          <p>It writes <code>DNSEndpoint</code> objects for real, so use a cluster where nothing publishes them.</p>
+          <p>Read the <a href="https://github.com/runetes/k8s-traffic-controller/blob/main/CODE-CONTRIBUTIONS.md">code contribution guide</a> before opening a pull request.</p>
+        </section>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div>
+        <img src="https://runetes.dev/assets/rune.svg" alt="" width="32" height="32">
+        <p>Runetes comes from <b>ᚱ</b> Raidho, the rune of the journey, and <i>-netes</i>, for the platforms we ran.</p>
+      </div>
+      <ul>
+        <li><a href="https://runetes.dev/">runetes.dev</a></li>
+        <li><a href="https://github.com/runetes/k8s-traffic-controller/issues">Report an issue</a></li>
+      </ul>
+    </div>
+  </footer>
+</body>
+</html>
