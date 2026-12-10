@@ -6,7 +6,7 @@ import (
 	netv1 "k8s.io/api/networking/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
-	"github.com/adevinta/k8s-traffic-controller/pkg/apis/ingress.adevinta.com/v1beta1"
+	"github.com/runetes/k8s-traffic-controller/pkg/apis/ingress.runetes.dev/v1beta1"
 	"github.com/stretchr/testify/assert"
 )
 

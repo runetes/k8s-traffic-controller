@@ -1,4 +1,4 @@
-module github.com/adevinta/k8s-traffic-controller
+module github.com/runetes/k8s-traffic-controller
 
 go 1.23
 

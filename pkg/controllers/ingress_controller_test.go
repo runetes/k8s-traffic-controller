@@ -25,7 +25,7 @@ import (
 	logruslogr "github.com/adevinta/go-log-toolkit"
 
 	"github.com/adevinta/go-testutils-toolkit"
-	"github.com/adevinta/k8s-traffic-controller/pkg/trafficweight"
+	"github.com/runetes/k8s-traffic-controller/pkg/trafficweight"
 )
 
 func TestIngressController(t *testing.T) {
@@ -48,7 +48,7 @@ func TestIngressController(t *testing.T) {
 		ClusterName:      "foolanito",
 		BindingDomain:    "foo.io",
 		Log:              logruslogr.NewLogr(&logrus.Logger{}),
-		AnnotationPrefix: "dns.adevinta.com",
+		AnnotationPrefix: "dns.runetes.dev",
 	}
 
 	controller := true
@@ -275,7 +275,7 @@ func TestIngressController(t *testing.T) {
 				ObjectMeta: metav1.ObjectMeta{
 					Name:        "ingress-calculated-weight-tests",
 					Namespace:   "tests",
-					Annotations: map[string]string{"dns.adevinta.com/traffic-weight": fmt.Sprintf("%d", testValues.trafficWeight)},
+					Annotations: map[string]string{"dns.runetes.dev/traffic-weight": fmt.Sprintf("%d", testValues.trafficWeight)},
 				},
 			}
 
@@ -300,7 +300,7 @@ func TestIngressController(t *testing.T) {
 				ObjectMeta: metav1.ObjectMeta{
 					Name:        "ingress-calculated-weight-tests",
 					Namespace:   "tests",
-					Annotations: map[string]string{"dns.adevinta.com/traffic-weight": fmt.Sprintf("%d", testValues.trafficWeight)},
+					Annotations: map[string]string{"dns.runetes.dev/traffic-weight": fmt.Sprintf("%d", testValues.trafficWeight)},
 				},
 			}
 
@@ -314,7 +314,7 @@ func TestIngressController(t *testing.T) {
 			ObjectMeta: metav1.ObjectMeta{
 				Name:        "ingress-calculated-weight-tests",
 				Namespace:   "tests",
-				Annotations: map[string]string{"dns.adevinta.com/traffic-weight": "A"},
+				Annotations: map[string]string{"dns.runetes.dev/traffic-weight": "A"},
 			},
 		}
 
@@ -509,7 +509,7 @@ func TestEndpointsHasPods(t *testing.T) {
 	assert.False(t, r.endpointsHasPods(MockEndpoints(EndpointsWithSubsets(NewSubsetWithAddressIPs()))))
 	assert.False(t, r.endpointsHasPods(MockEndpoints(EndpointsWithoutSubset())))
 
-	assert.False(t, r.endpointsHasPods(MockEndpoints(WithObjectFinalizers[*v1.Endpoints]("test.adevinta.com"), WithObjectDeletionTimestamp[*v1.Endpoints](metav1.Now()))))
+	assert.False(t, r.endpointsHasPods(MockEndpoints(WithObjectFinalizers[*v1.Endpoints]("test.runetes.dev"), WithObjectDeletionTimestamp[*v1.Endpoints](metav1.Now()))))
 }
 
 func TestListFilteredIngressHosts(t *testing.T) {
@@ -524,7 +524,7 @@ func TestListFilteredIngressHosts(t *testing.T) {
 				IngressWithRules(
 					NewRule(RuleWithHost("host1.example.com")),
 					NewRule(RuleWithHost("example.com")),
-					NewRule(RuleWithHost("adevinta.com")),
+					NewRule(RuleWithHost("runetes.dev")),
 				),
 			),
 		),

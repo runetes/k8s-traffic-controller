@@ -4,9 +4,9 @@ kind: CustomResourceDefinition
 metadata:
   annotations:
     controller-gen.kubebuilder.io/version: v0.16.4
-  name: clusteringressservicednsweights.ingress.adevinta.com
+  name: clusteringressservicednsweights.ingress.runetes.dev
 spec:
-  group: ingress.adevinta.com
+  group: ingress.runetes.dev
   names:
     kind: ClusterIngressServiceDNSWeight
     listKind: ClusterIngressServiceDNSWeightList

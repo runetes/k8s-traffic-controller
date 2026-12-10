@@ -6,8 +6,8 @@ import (
 	"os"
 	"time"
 
-	"github.com/adevinta/k8s-traffic-controller/pkg/controllers"
-	"github.com/adevinta/k8s-traffic-controller/pkg/trafficweight"
+	"github.com/runetes/k8s-traffic-controller/pkg/controllers"
+	"github.com/runetes/k8s-traffic-controller/pkg/trafficweight"
 	_ "k8s.io/client-go/plugin/pkg/client/auth/gcp"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/event"
@@ -47,7 +47,7 @@ func main() {
 	flag.StringVar(&annotationFilter, "annotation-filter", "", "Given an annotation, filter which ingress objects react to")
 	flag.StringVar(&tableName, "table-name", "traffic-controller", "table name to use when reading from dynamodb backend")
 	flag.StringVar(&awsHealthCheckID, "aws-health-check-id", "", "AWS route53 healthcheck id used, it can be only one.  set to \"\" to disable healthchecks")
-	flag.StringVar(&annotationPrefix, "annotation-prefix", "dns.adevinta.com", "The prefix for traffic-management annotations in ingress objects (e.g. dns.adevinta.io/traffic-weight)")
+	flag.StringVar(&annotationPrefix, "annotation-prefix", "dns.runetes.dev", "The prefix for traffic-management annotations in ingress objects (e.g. dns.runetes.dev/traffic-weight)")
 	flag.StringVar(&as, "as", "", "The user to impersonate to run this controller")
 
 	flag.IntVar(&initialWeight, "initial-weight", 0, "DNS weight for this cluster")
@@ -96,7 +96,7 @@ func main() {
 			BindAddress: metricsAddr,
 		},
 		LeaderElection:   enableLeaderElection,
-		LeaderElectionID: "a5568bf5.dns.adevinta.com",
+		LeaderElectionID: "a5568bf5.dns.runetes.dev",
 	})
 	if err != nil {
 		setupLog.Error(err, "unable to start manager")

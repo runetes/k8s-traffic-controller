@@ -10,7 +10,7 @@ import (
 
 	"github.com/aws/aws-sdk-go/service/dynamodb/dynamodbattribute"
 	"github.com/aws/aws-sdk-go/service/dynamodb/dynamodbiface"
-	awssession "github.com/adevinta/k8s-traffic-controller/pkg/aws"
+	awssession "github.com/runetes/k8s-traffic-controller/pkg/aws"
 )
 
 type dynamodbBackend struct {
