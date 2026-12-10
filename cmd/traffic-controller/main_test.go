@@ -10,7 +10,7 @@ import (
 
 	k8s "github.com/adevinta/go-k8s-toolkit"
 	"github.com/adevinta/go-testutils-toolkit"
-	ingressv1beta1 "github.com/adevinta/k8s-traffic-controller/pkg/apis/ingress.adevinta.com/v1beta1"
+	ingressv1beta1 "github.com/runetes/k8s-traffic-controller/pkg/apis/ingress.runetes.dev/v1beta1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	appsv1 "k8s.io/api/apps/v1"

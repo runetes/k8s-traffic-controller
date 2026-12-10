@@ -1,7 +1,7 @@
 package controllers
 
 import (
-	ingressv1beta1 "github.com/adevinta/k8s-traffic-controller/pkg/apis/ingress.adevinta.com/v1beta1"
+	ingressv1beta1 "github.com/runetes/k8s-traffic-controller/pkg/apis/ingress.runetes.dev/v1beta1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 

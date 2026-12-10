@@ -11,9 +11,9 @@ import (
 	v1 "k8s.io/api/core/v1"
 
 	"github.com/adevinta/go-log-toolkit"
-	ingressv1beta1 "github.com/adevinta/k8s-traffic-controller/pkg/apis/ingress.adevinta.com/v1beta1"
-	"github.com/adevinta/k8s-traffic-controller/pkg/trafficweight"
 	"github.com/go-logr/logr"
+	ingressv1beta1 "github.com/runetes/k8s-traffic-controller/pkg/apis/ingress.runetes.dev/v1beta1"
+	"github.com/runetes/k8s-traffic-controller/pkg/trafficweight"
 	netv1 "k8s.io/api/networking/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -270,7 +270,7 @@ func (r *IngressReconciler) addCRDsTargetsToEndpoint(ctx context.Context, dnsEnd
 	return nil
 }
 
-// +kubebuilder:rbac:groups=ingress.adevinta.com,resources=clusteringressservicednsweights,verbs=get;list;watch
+// +kubebuilder:rbac:groups=ingress.runetes.dev,resources=clusteringressservicednsweights,verbs=get;list;watch
 func (r *IngressReconciler) mutateDNSEndpoint(ctx context.Context, dnsEndpoint *externaldnsk8siov1alpha1.DNSEndpoint, ingress netv1.Ingress) error {
 	var desiredWeight uint
 	var err error

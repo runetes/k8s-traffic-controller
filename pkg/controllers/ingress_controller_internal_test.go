@@ -4,11 +4,11 @@ import (
 	"context"
 	"testing"
 
-	"github.com/adevinta/k8s-traffic-controller/pkg/trafficweight"
+	"github.com/runetes/k8s-traffic-controller/pkg/trafficweight"
 
 	logruslogr "github.com/adevinta/go-log-toolkit"
 
-	ingressv1beta1 "github.com/adevinta/k8s-traffic-controller/pkg/apis/ingress.adevinta.com/v1beta1"
+	ingressv1beta1 "github.com/runetes/k8s-traffic-controller/pkg/apis/ingress.runetes.dev/v1beta1"
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

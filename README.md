@@ -52,7 +52,7 @@ This method would activate or deactivate the traffic to one particular cluster a
 
 You can further configure the weight for a single Ingress by annotating it. When present, the final weight value will be `cluster_weight*annotation weight`
 
-Use `dns.adevinta.com/traffic-weight` with values 0 - 100 to set the weight. 
+Use `dns.runetes.dev/traffic-weight` with values 0 - 100 to set the weight. 
 
 Here '0' means that the traffic is disabled, whereas '100' means that all the traffic available would go to this cluster. For example, if that cluster is getting the 5% of the total traffic, this application will get this whole 5%.
 
@@ -100,7 +100,7 @@ Examples:
 |initial-weight| 0 | DNS weight for this cluster, when fake backend is specified this will be the only weight used.|
 |enable-leader-election | false| Enable leader election for this controller (if you run more than one instance)|
 |dev-mode| false | Enables development mode (useful for testing/developing locally). This will instruct the controller to react to ingresses despite their status is not properly updated, for example, when defining External Load Balancers that require the controller to be run inside a k8s cluster in Amazon|
-|annotation-prefix| dns.adevinta.com | The prefix for the `traffic-weight` annotation. The default annotation is `dns.adevinta.com/traffic-weight` |
+|annotation-prefix| dns.runetes.dev | The prefix for the `traffic-weight` annotation. The default annotation is `dns.runetes.dev/traffic-weight` |
 
 # Testing
 

@@ -51,7 +51,7 @@ metadata:
   name: "{{ .Release.Name }}-manager-role"
 rules:
 - apiGroups:
-  - ingress.adevinta.com
+  - ingress.runetes.dev
   resources:
   - "clusteringressservicednsweights"
   verbs:
