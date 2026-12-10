@@ -14,7 +14,7 @@ import (
 	metricsserver "sigs.k8s.io/controller-runtime/pkg/metrics/server"
 
 	// +kubebuilder:scaffold:imports
-	logruslogr "github.com/adevinta/go-log-toolkit"
+	logruslogr "github.com/runetes/go-log-toolkit"
 )
 
 var (

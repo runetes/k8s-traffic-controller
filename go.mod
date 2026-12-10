@@ -3,13 +3,13 @@ module github.com/runetes/k8s-traffic-controller
 go 1.23
 
 require (
-	github.com/adevinta/go-k8s-toolkit v0.0.0-20240913131011-109953036918
-	github.com/adevinta/go-log-toolkit v0.0.0-20241010122356-50ef5e036d19
-	github.com/adevinta/go-testutils-toolkit v0.0.0-20240913074508-af35ec32d0a7
 	github.com/aws/aws-sdk-go v1.55.5
 	github.com/go-logr/logr v1.4.2
 	github.com/pborman/uuid v1.2.1
 	github.com/prometheus/client_golang v1.20.5
+	github.com/runetes/go-k8s-toolkit v0.0.0-20261210164650-74fee41729fc
+	github.com/runetes/go-log-toolkit v0.0.0-20261210164716-ea8c9e8f3aec
+	github.com/runetes/go-testutils-toolkit v0.0.0-20261210164743-bda33c358728
 	github.com/sirupsen/logrus v1.9.3
 	github.com/stretchr/testify v1.10.0
 	golang.org/x/net v0.32.0
@@ -23,7 +23,6 @@ require (
 )
 
 require (
-	github.com/adevinta/go-system-toolkit v0.0.0-20240912143443-133d8c380cfc // indirect
 	github.com/beorn7/perks v1.0.1 // indirect
 	github.com/blang/semver/v4 v4.0.0 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
@@ -62,6 +61,7 @@ require (
 	github.com/prometheus/client_model v0.6.1 // indirect
 	github.com/prometheus/common v0.55.0 // indirect
 	github.com/prometheus/procfs v0.15.1 // indirect
+	github.com/runetes/go-system-toolkit v0.0.0-20261210164820-a78b85e0c9a1 // indirect
 	github.com/spf13/afero v1.9.5 // indirect
 	github.com/spf13/pflag v1.0.5 // indirect
 	github.com/vladimirvivien/gexe v0.3.0 // indirect

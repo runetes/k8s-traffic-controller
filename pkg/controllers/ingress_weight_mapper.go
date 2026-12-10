@@ -3,7 +3,7 @@ package controllers
 import (
 	"context"
 
-	"github.com/adevinta/go-log-toolkit"
+	"github.com/runetes/go-log-toolkit"
 	ingressv1beta1 "github.com/runetes/k8s-traffic-controller/pkg/apis/ingress.runetes.dev/v1beta1"
 	netv1 "k8s.io/api/networking/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"

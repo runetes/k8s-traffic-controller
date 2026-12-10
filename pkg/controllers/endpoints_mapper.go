@@ -3,7 +3,7 @@ package controllers
 import (
 	"context"
 
-	"github.com/adevinta/go-log-toolkit"
+	"github.com/runetes/go-log-toolkit"
 	netv1 "k8s.io/api/networking/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
