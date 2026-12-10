@@ -1,118 +1,146 @@
 # k8s-traffic-controller
-An operator that enables flexible multi-cluster routing using DNS.
 
-This operators will listen for changes on External DNS endpoints (currently doing no action) and Ingress objects.
+A Kubernetes controller that splits traffic between clusters with weighted DNS. For each Ingress it writes an [external-dns](https://kubernetes-sigs.github.io/external-dns/latest/docs/sources/crd/) `DNSEndpoint` carrying a Route 53 weight, and external-dns publishes the records. You run one copy per cluster and change one number to move traffic.
 
-Ingress objects will be filtered by domain (see binding-domain in the next section) and optionally by an annotation (see annotation-filter below).
-After being filtered, [Endpoints](https://github.com/kubernetes-sigs/external-dns/blob/master/docs/contributing/crd-source.md) matching the hosts specified inside ingresses will be created. These endpoints will be configured with an specific route53 parameter,
-to set their weight. Weight can be provided from:
- - Command line interface (using "fake" config backend and specifying a weight)
- - Via a DynamoDB table.
- - Annotations
- - Route53 healthcheck route, re-routing failing healthchecks to other clusters having the same ingress
-
-The AWS DynamoDB table format is given as follows:
-
-|ClusterName| CurrentWeight| DesiredWeight|
-|:---| :---| :---|
-
-
-Where `ClusterName` is the Name of the cluster, `CurrentWeight` is the last weight read/set by the traffic controller and `DesiredWeight` is the target Weight.
-Upon changing this last attribute, traffic controller will try to update the External DNS endpoint and will write back the table entry making CurrentWeight = DesiredWeight acknowledging the change.
-
-## Metrics Exposed
-
-|metric name| Help text| type| purpose| 
-|:---| :---| :---| :---|
-|cluster_traffic_controller_ingress_weight_desired|The desired weight of the ingress|Gauge|Exposes the value obtained from the Storage Backend for Desired weight of this cluster.|
-|cluster_traffic_controller_ingress_weight_current|The current weight of the cluster|Gauge|Exposes the value obtained from the Storage Backend for Current weight of this cluster.|
-
-In normal working conditions, values exposed in the metrics come from DynamoDB and should be equal. Occasionally they may defer if scraping occurs at the very specific moment of changing the weight, fetching it from DynamoDB but still not applied by the Reconciler.
-
-### Possible alerting
-Alert if desired != current for a significant amount of time (+15min)
-
-# How to configure the weights
-
-## DynamoDB
-
-Traffic controller needs to be provided with enough AWS IAM permissions to write on the configured DynamoDB table. 
-
-Upon initialization the traffic controller will try to read the Current/Desired Weight from DynamoDB. If an entry does not exist in the table it will be created and set to initial-weight.
-
-Writing to DynamoDB is done by using transactions that lock the table until the operation is finished. If a traffic controller tries to access the table while there is an on going transaction
-there will be an exception and the operation will be skipped (Those failed operations won't be rescheduled)
-
-## Route53 HealthCheck
-
-This method would activate or deactivate the traffic to one particular cluster according to the healthiness of the cluster. You need to provide an endpoint in the cluster
- for this purpose see official [AWS documentation](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover.html) for details
-
-## Annotations
-
-You can further configure the weight for a single Ingress by annotating it. When present, the final weight value will be `cluster_weight*annotation weight`
-
-Use `dns.runetes.dev/traffic-weight` with values 0 - 100 to set the weight. 
-
-Here '0' means that the traffic is disabled, whereas '100' means that all the traffic available would go to this cluster. For example, if that cluster is getting the 5% of the total traffic, this application will get this whole 5%.
-
-This annotation can be useful for creating canary deployments, doing migrations, etc. This is an advanced usage and should be fully understood before using in production.
-
-
-## Examples
-
-In these three cases the application won't receive traffic in the cluster. We are never stopping the traffic in absolute terms, it's just routing.
-
-| cluster-weight | healthcheck | annotation weight | expected outcome |
-|:---| :---| :---| :---|
-| 100 | DOWN | 100 | no traffic for app |
-| 0 | UP | 100| no traffic for app |
-| 100 | UP | 0 | no traffic for app |
-
-### Weights in different configurations
-
-If the weight is configured in both dynamoDB and Annotations, the final result will be:  
-
-`dnsWeight = weight_in_dynamodb (as %) * weight_in_annotation`
-
-Examples:
-
-| cluster 1 w. | cluster 2 w. | Annotation 1 | Annotation 2 | #1 weight.     | #2 weight.     | #1 traffic % | #2 traffic % |
-| :----------- | :----------- | :----------- | :----------- | :------------- | :------------- | :--- | :--- |
-| 75           | 25           | 25           | 75           | 18,75          | 18,75          | 50%  | 50%  |
-| 50           | 50           |	25           | 75	        | 12.5	         | 37.5           | 25%  | 75%  | 
-| 10           | 90           |	50	         | 50	        | 5	             | 45             | 10%  | 90%  |
-| 0	           | 100	      | 50	         | 50	        | 0	             | 50             | 0%   | 100% |
-| 5	           | 95 	      | 100	         | 0	        | 5              | 0              | 100% | 0%   |
-| 100.         |.100.      | N/A (empty)  | 50.       | 100            | 50             | 66%. | 33%. |
-
-# Command line parameters
-
-| Flag | Default Value | Wat? |
-|:------|:---------------:|:----|
-|metrics-addr| 8080 | Prometheus metrics endpoint port |
-|cluster-name| None | Cluster name, used to lookup the right value inside the dynamodb table |
-| aws-region | eu-west-1 | AWS Region for Route53 provider |
-| `binding-domain` | | Domain for creating DNS entries, domains endpoints not matching this domaing will be skipped|
-|backend-type | fake | Config backend to use for configuring dns weight, posible values "fake" "dynamodb"|
-|annotation-filter| none | Should an annotation be given, it will be used to filter ingress objects and skip those not matching |
-| `table-name` | traffic-controller | DynamoDB table read from dynamodb backend|
-|initial-weight| 0 | DNS weight for this cluster, when fake backend is specified this will be the only weight used.|
-|enable-leader-election | false| Enable leader election for this controller (if you run more than one instance)|
-|dev-mode| false | Enables development mode (useful for testing/developing locally). This will instruct the controller to react to ingresses despite their status is not properly updated, for example, when defining External Load Balancers that require the controller to be run inside a k8s cluster in Amazon|
-|annotation-prefix| dns.runetes.dev | The prefix for the `traffic-weight` annotation. The default annotation is `dns.runetes.dev/traffic-weight` |
-
-# Testing
+Maturity: [Experimental](https://runetes.dev/#maturity). A community fork of [adevinta/k8s-traffic-controller](https://github.com/adevinta/k8s-traffic-controller).
 
 ## Prerequisites
 
-By default, integration tests are disabled.
-To run integration tests, ensure you have the `RUN_INTEGRATION_TESTS=true` environment variable `export RUN_INTEGRATION_TESTS=true`
+In each cluster:
 
-Run make test
+- external-dns with the `DNSEndpoint` CRD installed, running with `--source=crd` against Route 53, with its own `--txt-owner-id`.
+- `networking.k8s.io/v1` Ingresses whose load balancer status has a host name.
+- Helm, Docker and a registry the cluster can pull from.
 
+## Install
+
+This fork has no release, no chart repository and no image you can pull anonymously. Build and install from a clone. The Dockerfile always builds a `linux/amd64` binary.
+
+```bash
+git clone https://github.com/runetes/k8s-traffic-controller.git
+cd k8s-traffic-controller
+docker build --platform linux/amd64 -t registry.example.com/k8s-traffic-controller:v1 .
+docker push registry.example.com/k8s-traffic-controller:v1
+helm upgrade --install traffic-controller ./helm-chart/traffic-controller \
+  --namespace traffic-controller --create-namespace \
+  --set image.fullyQualifiedURL=registry.example.com/k8s-traffic-controller:v1 \
+  --set options.clusterName=blue \
+  --set options.bindingDomain=example.com \
+  --set options.awsRegion=eu-west-1 \
+  --set options.awsHealthCheckID=
+```
+
+Set every value shown, including the empty health check ID: the chart's defaults are placeholders.
+
+## Example
+
+With the install above, cluster `blue` has weight 100. Annotate an Ingress to give it a share of that weight, from 0 to 100:
+
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: shop
+  annotations:
+    dns.runetes.dev/traffic-weight: "25"
+spec:
+  rules:
+  - host: shop.example.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: shop
+            port:
+              number: 80
+```
+
+The controller writes a `DNSEndpoint` named `shop` with a `CNAME` for `shop.example.com` to the Ingress load balancer, set identifier `blue` and `aws/weight: "25"`.
+
+- The weight is the cluster weight (as a percentage) times the annotation, rounded up. Without the annotation it is the cluster weight.
+- It is 0 when any Service in the Ingress rules has no ready endpoints.
+- Route 53 gives each record `weight / sum of weights` for that name. **If all of them are 0, it answers with all equally**, so weight 0 drains a cluster only while another record has a weight above 0.
+
+## Change the cluster weight
+
+The default `fake` backend takes the weight from `options.initialWeight`: redeploy to change it. With `dynamoDB`, you change a table row.
+
+```bash
+aws cloudformation deploy \
+  --template-file cfn/k8s-traffic-controller/templates/dynamodb.yaml \
+  --stack-name k8s-traffic-controller-table --capabilities CAPABILITY_IAM
+```
+
+Give the pod AWS credentials allowing `dynamodb:GetItem` and `dynamodb:UpdateItem` on the table, and add `--set options.backendType=dynamoDB` (case-sensitive) to the Helm command. Then:
+
+```bash
+aws dynamodb update-item --table-name k8s-traffic-controller \
+  --key '{"ClusterName":{"S":"blue"}}' \
+  --update-expression "SET DesiredWeight = :d" \
+  --expression-attribute-values '{":d":{"N":"80"}}'
+```
+
+The controller picks it up within 20 seconds and writes `CurrentWeight` back to the row. A missing row is created from `initialWeight`; an existing row wins over it.
+
+## Configure
+
+| Chart value | Default | Effect |
+|---|---|---|
+| `options.clusterName` | `prod0X` | Record set identifier and DynamoDB row key. |
+| `options.bindingDomain` | `fake.me.io` | Only hosts ending with this get records. |
+| `options.backendType` | `fake` | `fake` or `dynamoDB`. |
+| `options.initialWeight` | `100` | Cluster weight, or the first value of the row. |
+| `options.tableName`, `options.awsRegion` | `k8s-traffic-controller`, `eu-fake-1` | DynamoDB table and region. |
+| `options.awsHealthCheckID` | a placeholder | Route 53 health check attached to the Ingress records. |
+| `options.annotationFilter` | empty | As `key=value`, only handle Ingresses with that annotation. |
+| `options.annotationPrefix` | `dns.runetes.dev` | Prefix of `traffic-weight`. |
+| `iam.role` | empty | Adds the `iam.amazonaws.com/role` pod annotation. |
+
+The binary's own defaults differ: `--initial-weight 0`, `--table-name traffic-controller`, `--aws-region eu-west-1`. A cluster-scoped `ClusterIngressServiceDNSWeight` adds a second record pointing at another `LoadBalancer` Service, see [the site](https://k8s-traffic-controller.runetes.dev/#configure).
+
+## Check and troubleshoot
+
+```bash
+kubectl -n traffic-controller rollout status deployment/traffic-controller-controller-manager
+kubectl -n traffic-controller logs deployment/traffic-controller-controller-manager
+kubectl get dnsendpoints --all-namespaces -o yaml
+```
+
+Port 8080 serves `cluster_traffic_controller_ingress_weight_desired` and `..._current`. They update only when an Ingress is reconciled and do not prove DNS changed, so also alert on `controller_runtime_reconcile_errors_total`.
+
+| You see | Likely cause |
+|---|---|
+| The pod exits at startup | Unknown backend, unreadable DynamoDB row, or a missing CRD. |
+| No `DNSEndpoint` | The annotation filter excludes the Ingress. |
+| Empty endpoints or targets | No host ends with the binding domain, or the load balancer has no host name. |
+| Weight 0 | A Service in the Ingress has no ready endpoints. |
+| An Ingress is not updated | Invalid or negative `traffic-weight`, or an extra-target Service selector matching none or several. |
+
+## Known limitations
+
+- Route 53 and Ingress only: no Gateway API, and load balancers that report only an IP address get no target.
+- A `resource` backend in an Ingress rule makes the controller panic.
+- In `ClusterIngressServiceDNSWeight`, `ingressSelector.matchLabels` and `matchExpressions` do not restrict anything, and `serviceSelector.matchExpressions` is ignored.
+- A matching Service without a load balancer skips the remaining extra targets of that Ingress.
+- The binding domain is a plain suffix: `example.com` also matches `badexample.com`.
+- It overwrites a `DNSEndpoint` that has the same name as a handled Ingress.
+- A DynamoDB write error other than a cancelled transaction stops the process.
+- `make manager` and `make run` point at a `main.go` that does not exist.
 
 ## Documentation
 
-<https://k8s-traffic-controller.runetes.dev/>, built from [`site/`](site/) and published by
-[`.github/workflows/pages.yml`](.github/workflows/pages.yml) on a push to `main`.
+<https://k8s-traffic-controller.runetes.dev/>, built from [`site/`](site/), has every flag and the metrics.
+
+## Develop
+
+```bash
+go test ./...
+```
+
+Set `RUN_INTEGRATION_TESTS=true` to include the integration tests, as CI does. See [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE-CONTRIBUTIONS.md](CODE-CONTRIBUTIONS.md).
+
+## Licence
+
+[MIT](LICENSE), copyright Adevinta. See also [DISCLAIMER.md](DISCLAIMER.md).
