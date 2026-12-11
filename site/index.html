@@ -106,29 +106,24 @@ endpoints:
           <ul>
             <li>external-dns with the <code>DNSEndpoint</code> CRD installed, running with <code>--source=crd</code> against Route 53, with a <code>--txt-owner-id</code> of its own.</li>
             <li>Ingresses (<code>networking.k8s.io/v1</code>) whose load balancer status has a host name.</li>
-            <li>Helm, Docker and a registry the cluster can pull from.</li>
+            <li>Helm 3.8 or later.</li>
           </ul>
-          <p>No image or chart repository is published for this fork. Build from a clone. The Dockerfile produces a <code>linux/amd64</code> binary.</p>
-<pre><code><span class="prompt">$ </span>git clone https://github.com/runetes/k8s-traffic-controller
-<span class="prompt">$ </span>cd k8s-traffic-controller
-<span class="prompt">$ </span>docker build --platform linux/amd64 \
-    -t registry.example.com/k8s-traffic-controller:v1 .
-<span class="prompt">$ </span>docker push registry.example.com/k8s-traffic-controller:v1
-<span class="prompt">$ </span>helm upgrade --install traffic-controller \
-    ./helm-chart/traffic-controller \
+          <p>Install the chart. It runs the image of its version, which holds a <code>linux/amd64</code> binary.</p>
+<pre><code><span class="prompt">$ </span>helm upgrade --install traffic-controller \
+    oci://ghcr.io/runetes/charts/traffic-controller \
     --namespace traffic-controller --create-namespace \
-    --set image.fullyQualifiedURL=registry.example.com/k8s-traffic-controller:v1 \
     --set options.clusterName=blue \
     --set options.bindingDomain=example.com \
     --set options.awsRegion=eu-west-1 \
     --set options.awsHealthCheckID=</code></pre>
           <div class="aside"><p>The chart's default values are placeholders. Set every value in this command, including the empty health check ID.</p></div>
+          <p>This installs the latest release; pin one with <code>--version X.Y.Z</code>. <code>--version 0.0.0-latest</code> installs the last build of <code>main</code>.</p>
           <p>Check that records are written:</p>
 <pre><code><span class="prompt">$ </span>kubectl -n traffic-controller rollout status \
     deployment/traffic-controller-controller-manager
 <span class="prompt">$ </span>kubectl get dnsendpoints --all-namespaces -o yaml</code></pre>
           <h3>Use the DynamoDB backend</h3>
-          <p>With <code>fake</code>, changing a weight means redeploying. With <code>dynamoDB</code>, you change a row. Create the table from the CloudFormation template in the repository, once:</p>
+          <p>With <code>fake</code>, changing a weight means redeploying. With <code>dynamoDB</code>, you change a row. Create the table once, from the CloudFormation template in a clone of the <a href="https://github.com/runetes/k8s-traffic-controller">repository</a>:</p>
 <pre><code><span class="prompt">$ </span>aws cloudformation deploy \
     --template-file cfn/k8s-traffic-controller/templates/dynamodb.yaml \
     --stack-name k8s-traffic-controller-table \
