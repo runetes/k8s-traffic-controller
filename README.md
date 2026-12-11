@@ -32,6 +32,25 @@ In normal working conditions, values exposed in the metrics come from DynamoDB a
 ### Possible alerting
 Alert if desired != current for a significant amount of time (+15min)
 
+# Install
+
+The Helm chart is published at `oci://ghcr.io/runetes/charts/traffic-controller` (Helm 3.8 or
+later). It runs the image of its version, and the other default values are placeholders to set:
+
+```bash
+helm upgrade --install traffic-controller \
+    oci://ghcr.io/runetes/charts/traffic-controller --version X.Y.Z \
+    --namespace traffic-controller --create-namespace \
+    --set options.clusterName=blue \
+    --set options.bindingDomain=example.com \
+    --set options.awsRegion=eu-west-1 \
+    --set options.awsHealthCheckID=
+```
+
+Every `main` build also publishes version `0.0.0-latest`, overwritten each time, running the image
+of its commit (its `appVersion`). Without `--version`, Helm picks the highest release and never
+`0.0.0-latest`, which is a pre-release.
+
 # How to configure the weights
 
 ## DynamoDB
@@ -111,6 +130,18 @@ To run integration tests, ensure you have the `RUN_INTEGRATION_TESTS=true` envir
 
 Run make test
 
+
+## Releases
+
+Releases are made by hand: push a `vX.Y.Z` tag on a `main` commit whose `build images` run passed.
+
+```bash
+git tag v0.1.1 <commit> && git push origin v0.1.1
+```
+
+The workflow tags the commit's image as `:X.Y.Z` (no `v`), publishes chart version `X.Y.Z` running
+it, then creates the GitHub release. The first release with a chart is `v0.1.1`; tag a commit that
+has `hack/package-chart.sh`, as the workflow of an older one publishes no chart.
 
 ## Documentation
 
